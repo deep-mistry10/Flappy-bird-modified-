@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flappy Nigga</title>
+    <link rel="stylesheet" href="game.css">
+    
+</head>
+<body>
+<canvas id="board"></canvas>
+
+
+<div id="gameOverScreen">
+    <img id="gameOverBird" src="" alt="Game Over">
+    <p>You lost Nigga</p>
+    <div id="finalScore">Score: 0</div>
+    <div id="highScore">High Score: 0</div>
+    <button onclick="restartGame()" id="restartButton">
+        <img id="restartBird" src="" alt="icon">restart
+    </button>
+</div>
+
+<audio id="jumpSound" src="tap_sound.mp3" preload="auto"></audio>
+
+
+<audio id="gameOverSound" src="Quick Reverb Fart - Sound Effect (HD).mp3" preload="auto"></audio>
+
+
+<audio id="gameOverSound1" src="gameover1.mp3" preload="auto"></audio>
+<audio id="gameOverSound2" src="gameover2.mp3" preload="auto"></audio>
+<audio id="gameOverSound3" src="gameover3.mp3" preload="auto"></audio>
+
+<script>
+    let board, context;
+    let boardWidth = window.innerWidth;
+    let boardHeight = window.innerHeight;
+
+    let birdWidth = 65;
+    let birdHeight = 50;
+    let bird = { x: boardWidth/8, y: boardHeight/2, width: birdWidth, height: birdHeight };
+
+    let velocityX = -3, velocityY = 0, gravity = 0.30, jumpSpeed = -7;
+    let pipeArray = [], pipeWidth = 64, pipeX = boardWidth;
+    let gameOver = false, score = 0;
+
+
+    const jumpSound = document.getElementById("jumpSound");
+    const gameOverSound = document.getElementById("gameOverSound");
+
+
+    const gameOverSound1 = document.getElementById("gameOverSound1");
+    const gameOverSound2 = document.getElementById("gameOverSound2");
+    const gameOverSound3 = document.getElementById("gameOverSound3");
+
+
+    let highScore = localStorage.getItem("highScore") || 0;
+
+
+    let selectedBird = localStorage.getItem("selectedBird") || "bird1.png";
+    let birdImg = new Image(); birdImg.src = selectedBird;
+
+
+    const birdButtonMap = {
+        "character1.png": "button/button1.png",
+        "character2.png": "button/button2.png",
+        "character3.png": "button/button3.png"
+    };
+
+
+    const birdGameOverSoundMap = {
+        "character1.png": gameOverSound1,
+        "character2.png": gameOverSound2,
+        "character3.png": gameOverSound3
+    };
+
+
+    let backgroundImg = new Image(); backgroundImg.src = "./resource/flappybirdbg.jpg";
+    let topPipeImg = new Image(); topPipeImg.src = "./pipes/toppipe.png";
+    let bottomPipeImg = new Image(); bottomPipeImg.src = "./pipes/bottompipe.png";
+
+    window.onload = () => {
+        board = document.getElementById("board");
+        board.width = boardWidth;
+        board.height = boardHeight;
+        context = board.getContext("2d");
+
+        requestAnimationFrame(update);
+        setInterval(placePipes, 2500);
+        document.addEventListener("keydown", moveBird);
+        document.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            if(!gameOver){ velocityY = jumpSpeed; playJumpSound(); }
+        });
+
+        document.getElementById("restartButton").addEventListener("click", restartGame);
+
+        window.addEventListener('resize', () => {
+            boardWidth = window.innerWidth;
+            boardHeight = window.innerHeight;
+            board.width = boardWidth;
+            board.height = boardHeight;
+            bird.x = boardWidth / 8;
+        });
+    };
+
+    function playJumpSound(){
+        jumpSound.currentTime = 0;
+        jumpSound.play();
+    }
+
+    function update() {
+        requestAnimationFrame(update);
+        if(gameOver) return;
+
+
+        context.drawImage(backgroundImg, 0, 0, board.width, board.height);
+
+
+        velocityY += gravity;
+        bird.y += velocityY;
+        if(bird.y < 0) bird.y = 0;
+        drawBird();
+        if(bird.y + bird.height > board.height) gameOver = true;
+
+
+        for(let i=0;i<pipeArray.length;i++){
+            let pipe = pipeArray[i];
+            pipe.x += velocityX - score*0.01;
+            context.drawImage(pipe.img, pipe.x, pipe.y, pipe.width, pipe.height);
+
+            if(!pipe.passed && bird.x > pipe.x + pipe.width){
+                score += 0.5; pipe.passed = true;
+            }
+
+            if(detectCollision(bird, pipe)) gameOver = true;
+        }
+
+        while(pipeArray.length && pipeArray[0].x < -pipeWidth) pipeArray.shift();
+
+
+        context.fillStyle = "white";
+        context.font = "45px sans-serif";
+        context.shadowColor = "black"; context.shadowBlur = 5;
+        context.fillText(Math.floor(score), board.width/2 - 20, 60);
+        context.shadowBlur = 0;
+
+        if(gameOver) showGameOver();
+    }
+
+    function drawBird(){
+        let rotation = Math.min(Math.max(velocityY/15,-0.0),0.0);
+        context.save();
+        context.translate(bird.x+bird.width/2,bird.y+bird.height/2);
+        context.rotate(rotation);
+        context.drawImage(birdImg,-bird.width/2,-bird.height/2,bird.width,bird.height);
+        context.restore();
+    }
+
+
+    function placePipes(){
+    if(gameOver) return;
+
+    let minGap = 170;
+    let maxGap = 200;
+    let gapReduction = Math.min(score*2, maxGap - minGap);
+    let openingSpace = maxGap - gapReduction;
+
+ 
+    let openingTop = 50 + Math.random() * (boardHeight - openingSpace - 100);
+
+ 
+    let pipeHeight = boardHeight;
+    let topPipeY = openingTop - pipeHeight;
+
+    pipeArray.push({
+        img: topPipeImg,
+        x: pipeX,
+        y: topPipeY,
+        width: pipeWidth,
+        height: pipeHeight,
+        passed: false
+    });
+
+    pipeArray.push({
+        img: bottomPipeImg,
+        x: pipeX,
+     
+        y: openingTop + openingSpace,
+        width: pipeWidth,
+        height: pipeHeight,
+        passed: false
+    });
+}
+
+
+    function moveBird(e){
+        if(e.code=="Space"||e.code=="ArrowUp"||e.code=="KeyX"){
+            velocityY = jumpSpeed; playJumpSound();
+        }
+        if(gameOver) restartGame();
+    }
+
+    function detectCollision(a,b){
+        return a.x < b.x+b.width && a.x+a.width > b.x && a.y < b.y+b.height && a.y+a.height > b.y;
+    }
+
+    function showGameOver(){
+        document.getElementById("finalScore").innerText = `Score: ${Math.floor(score)}`;
+        if(score > highScore){
+            highScore = Math.floor(score);
+            localStorage.setItem("highScore", highScore);
+        }
+        document.getElementById("highScore").innerText = `High Score: ${highScore}`;
+        document.getElementById("gameOverBird").src = birdImg.src;
+        document.getElementById("restartBird").src = birdButtonMap[selectedBird] || "default-button.png";
+        document.getElementById("gameOverScreen").style.display = "flex";
+
+
+        let selectedSound = birdGameOverSoundMap[selectedBird] || gameOverSound;
+        selectedSound.currentTime = 0;
+        selectedSound.play();
+    }
+
+    function restartGame(){
+        bird.y = boardHeight/2; pipeArray = []; score = 0; gameOver = false; velocityY = 0;
+        document.getElementById("gameOverScreen").style.display = "none";
+    }
+</script>
+
+</body>
+</html>

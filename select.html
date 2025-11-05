@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>select your nigga</title>
+    <link rel="stylesheet" href="select.css">
+    
+</head>
+<body>
+    <h1>Select Your Nigga</h1>
+
+    <div class="bird-selection">
+        <div style="text-align:center;">
+            <img src="character1.png" alt="Bird 1" onclick="selectBird(this)">
+            <div style="color:white; font-weight:bold;">Maulana Modi</div>
+        </div>
+
+        <div style="text-align:center;">
+            <img src="character2.png" alt="Bird 2" onclick="selectBird(this)">
+            <div style="color:white; font-weight:bold;">Humba Humba</div>
+        </div>
+
+        <div style="text-align:center;">
+            <img src="character3.png" alt="Bird 3" onclick="selectBird(this)">
+            <div style="color:white; font-weight:bold;">Secular Rahul</div>
+        </div>
+    </div>
+    
+    <button id="startGame" onclick="goToGame()">Start Game</button>
+
+    <div id="scores">
+        <p>High Score: <span id="highScore">0</span></p>
+        <p>Last Played: <span id="lastPlayed">Never</span></p>
+    </div>
+
+    <script>
+        let selectedBird = localStorage.getItem('selectedBird') || 'bird1.png';
+        const highScore = localStorage.getItem('highScore') || 0;
+        const lastPlayed = localStorage.getItem('lastPlayed') || 'Never';
+
+        document.getElementById('highScore').innerText = highScore;
+        document.getElementById('lastPlayed').innerText = lastPlayed;
+
+
+        document.querySelectorAll('.bird-selection img').forEach(img => {
+            if(img.src.includes(selectedBird)) img.classList.add('selected');
+        });
+
+        function selectBird(el){
+
+            document.querySelectorAll('.bird-selection img').forEach(img => img.classList.remove('selected'));
+            el.classList.add('selected');
+            localStorage.setItem('selectedBird', el.src.split('/').pop()); // store filename only
+            selectedBird = el.src.split('/').pop();
+        }
+
+        function goToGame(){
+
+            localStorage.setItem('lastPlayed', new Date().toLocaleString());
+            window.location.href = 'game.html';
+        }
+    </script>
+</body>
+</html>

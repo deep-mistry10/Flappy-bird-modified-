@@ -1,0 +1,39 @@
+body{
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    background: #9ace70;
+    font-family: Arial, sans-serif;
+}
+
+
+img{
+    width:250px;
+    margin-bottom: 30px;
+}
+
+
+button{
+    padding: 15px 30px;
+    font-size: 20px;
+    cursor: pointer;
+    border-radius: 10px;
+    border: none;
+    background: #ffcc00;
+
+}
+
+
+button:hover{
+    background: #ffdd33;
+}
+
+
+#nigga{
+    font-size: 40px;
+    font-family:'Courier New', Courier, monospace;
+    color: aliceblue;
+}
